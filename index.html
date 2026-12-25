@@ -30,10 +30,10 @@
   #addBtn{background:linear-gradient(90deg,var(--accent),#5a8cff);color:#fff}
   #addBtn:active{transform:scale(.98)}
   .filters{display:flex;gap:8px;margin-bottom:14px}
-  .filters button{flex:1;padding:11px;background:var(--card);color:var(--muted);border:1px solid var(--border);font-size:14px}
+  .filters button{flex:1;min-height:44px;padding:11px;background:var(--card);color:var(--muted);border:1px solid var(--border);font-size:14px}
   .filters button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
   .task{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px}
-  .check{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:2px solid var(--accent);background:transparent;color:#fff;font-size:15px;padding:0;display:grid;place-items:center}
+  .check{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:2px solid var(--accent);background:transparent;color:#fff;font-size:15px;padding:0;display:grid;place-items:center}
   .task.done .check{background:var(--accent2);border-color:var(--accent2)}
   .task.done .title{text-decoration:line-through;color:var(--muted)}
   .body{flex:1;min-width:0}
@@ -46,7 +46,7 @@
   .chip.low{background:rgba(0,212,166,.16);color:#7fe8cf}
   .chip.overdue{background:rgba(255,92,122,.28);color:#ffb3c2}
   .chip.today{background:rgba(255,176,58,.28);color:#ffe0a3}
-  .del{flex:0 0 auto;background:transparent;color:var(--muted);font-size:18px;padding:4px 6px}
+  .del{flex:0 0 auto;min-width:40px;min-height:40px;background:transparent;color:var(--muted);font-size:18px;padding:4px 6px}
   .del:hover{color:var(--danger)}
   .empty{text-align:center;color:var(--muted);padding:34px 12px;font-size:15px;line-height:1.6}
   footer{text-align:center;color:var(--muted);font-size:12px;margin-top:8px}
@@ -140,7 +140,19 @@ function loadTasks() {
     var raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return seedTasks();
     var parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    var seen = {};
+    return parsed.filter(function (t) { return t && typeof t.title === 'string' && t.title.trim(); })
+      .map(function (t) {
+        var id = (typeof t.id === 'number' && isFinite(t.id)) ? t.id : Date.now() + Math.random();
+        if (seen[id]) id = Date.now() + Math.random();
+        seen[id] = true;
+        var due = (typeof t.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.due) &&
+          !isNaN(new Date(t.due + 'T00:00:00').getTime())) ? t.due : todayStr();
+        return { id: id, title: t.title, subject: (typeof t.subject === 'string' && t.subject.trim()) ? t.subject : 'General',
+          priority: ['high','medium','low'].indexOf(t.priority) >= 0 ? t.priority : 'medium',
+          due: due, done: !!t.done };
+      });
   } catch (e) { return []; }
 }
 function seedTasks() {
@@ -151,8 +163,9 @@ function seedTasks() {
     { id: Date.now() + 3, title: 'Read notes: Introduction to AI', subject: 'AI & ML', priority: 'low', due: t, done: true }
   ];
 }
-function saveTasks() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch (e) {}
+function saveTasks(silent) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); return true; }
+  catch (e) { if (!silent) alert('Could not save on this device (storage full or blocked). Your change may be lost on reload.'); return false; }
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, function (c) {
@@ -164,6 +177,7 @@ function formatDue(due) {
   if (due === today) return { label: '📅 Today', cls: 'today' };
   if (due < today) return { label: '⚠️ Overdue · ' + due, cls: 'overdue' };
   var d = new Date(due + 'T00:00:00');
+  if (isNaN(d.getTime())) return { label: '📅 No date', cls: '' };
   return { label: '📅 ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }), cls: '' };
 }
 function visibleTasks() {
@@ -218,7 +232,7 @@ form.addEventListener('submit', function (e) {
   var subject = subjectInput.value.trim();
   if (!title || !subject || !dueInput.value) return;
   tasks.unshift({
-    id: Date.now(),
+    id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
     title: title,
     subject: subject,
     priority: priorityInput.value,
@@ -252,7 +266,7 @@ document.querySelectorAll('.filters button').forEach(function (btn) {
   });
 });
 
-saveTasks();
+saveTasks(true);
 render();
 </script>
 </body>
