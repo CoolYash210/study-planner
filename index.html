@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Planner — BCA Student Planner</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{--bg:#0b1026;--card:#151b3d;--card2:#1c2450;--text:#f2f4ff;--muted:#9aa3c7;--accent:#7c6cff;--accent2:#00d4a6;--danger:#ff5c7a;--warn:#ffb03a;--border:#2a3370}
+  body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#25306b,var(--bg));color:var(--text);min-height:100vh;padding:22px 16px 48px}
+  .wrap{max-width:720px;margin:0 auto}
+  header{text-align:center;margin-bottom:20px}
+  header h1{font-size:clamp(28px,7vw,42px);letter-spacing:-.02em}
+  header p{color:var(--muted);margin-top:6px;font-size:15px}
+  .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:0 14px 36px rgba(0,0,0,.35)}
+  .progressTop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .progressTop b{font-size:17px}.progressTop span{color:var(--muted);font-size:13px;font-weight:700}
+  .bar{height:14px;background:rgba(255,255,255,.10);border-radius:999px;overflow:hidden}
+  .bar>div{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;text-align:center}
+  .stat{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:10px 4px}
+  .stat b{font-size:20px;display:block}.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+  form{display:grid;grid-template-columns:1fr;gap:10px}
+  label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  input,select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--border);background:#0e1433;color:var(--text);font-size:16px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  button{cursor:pointer;border:none;border-radius:12px;font-weight:900;font-size:16px;padding:14px}
+  #addBtn{background:linear-gradient(90deg,var(--accent),#5a8cff);color:#fff}
+  #addBtn:active{transform:scale(.98)}
+  .filters{display:flex;gap:8px;margin-bottom:14px}
+  .filters button{flex:1;padding:11px;background:var(--card);color:var(--muted);border:1px solid var(--border);font-size:14px}
+  .filters button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .task{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px}
+  .check{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:2px solid var(--accent);background:transparent;color:#fff;font-size:15px;padding:0;display:grid;place-items:center}
+  .task.done .check{background:var(--accent2);border-color:var(--accent2)}
+  .task.done .title{text-decoration:line-through;color:var(--muted)}
+  .body{flex:1;min-width:0}
+  .title{font-weight:800;font-size:16px;word-break:break-word}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .chip{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted)}
+  .chip.subject{background:rgba(124,108,255,.22);color:#c9c2ff}
+  .chip.high{background:rgba(255,92,122,.20);color:#ff9db0}
+  .chip.medium{background:rgba(255,176,58,.18);color:#ffd08a}
+  .chip.low{background:rgba(0,212,166,.16);color:#7fe8cf}
+  .chip.overdue{background:rgba(255,92,122,.28);color:#ffb3c2}
+  .chip.today{background:rgba(255,176,58,.28);color:#ffe0a3}
+  .del{flex:0 0 auto;background:transparent;color:var(--muted);font-size:18px;padding:4px 6px}
+  .del:hover{color:var(--danger)}
+  .empty{text-align:center;color:var(--muted);padding:34px 12px;font-size:15px;line-height:1.6}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:8px}
+  @media(max-width:520px){.row{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📚 Study Planner</h1>
+    <p>Plan subjects, beat deadlines, track progress — built for BCA students.</p>
+  </header>
+
+  <section class="card" aria-label="Progress">
+    <div class="progressTop"><b>Your progress</b><span id="progressText">0% done</span></div>
+    <div class="bar"><div id="progressFill"></div></div>
+    <div class="stats">
+      <div class="stat"><b id="statTotal">0</b><span>Total</span></div>
+      <div class="stat"><b id="statDone">0</b><span>Done</span></div>
+      <div class="stat"><b id="statToday">0</b><span>Due today</span></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Add task">
+    <form id="taskForm">
+      <div class="field">
+        <label for="titleInput">Task</label>
+        <input id="titleInput" type="text" placeholder="e.g. Revise matrices for Maths test" maxlength="120" required>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="subjectInput">Subject</label>
+          <input id="subjectInput" type="text" placeholder="e.g. Mathematics" maxlength="40" list="subjects" required>
+          <datalist id="subjects">
+            <option value="Mathematics"></option><option value="Programming in C"></option>
+            <option value="Web Technology"></option><option value="Computer Fundamentals"></option>
+            <option value="AI & ML"></option><option value="English"></option>
+          </datalist>
+        </div>
+        <div class="field">
+          <label for="priorityInput">Priority</label>
+          <select id="priorityInput">
+            <option value="high">🔴 High</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="low">🟢 Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="dueInput">Due date</label>
+        <input id="dueInput" type="date" required>
+      </div>
+      <button id="addBtn" type="submit">＋ Add Task</button>
+    </form>
+  </section>
+
+  <nav class="filters" aria-label="Filter tasks">
+    <button type="button" data-filter="all" class="active">All</button>
+    <button type="button" data-filter="today">Today</button>
+    <button type="button" data-filter="done">Done</button>
+  </nav>
+
+  <main id="taskList"></main>
+  <footer>Tasks are saved in your browser (localStorage) — no account needed.</footer>
+</div>
+
+<script>
+'use strict';
+var STORAGE_KEY = 'studyPlannerTasks.v1';
+var tasks = loadTasks();
+var currentFilter = 'all';
+
+var form = document.getElementById('taskForm');
+var titleInput = document.getElementById('titleInput');
+var subjectInput = document.getElementById('subjectInput');
+var priorityInput = document.getElementById('priorityInput');
+var dueInput = document.getElementById('dueInput');
+var listEl = document.getElementById('taskList');
+
+function todayStr() {
+  var d = new Date();
+  var m = String(d.getMonth() + 1).padStart(2, '0');
+  var day = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+dueInput.value = todayStr();
+dueInput.min = todayStr();
+
+function loadTasks() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return seedTasks();
+    var parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) { return []; }
+}
+function seedTasks() {
+  var t = todayStr();
+  return [
+    { id: Date.now() + 1, title: 'Revise matrices & determinants', subject: 'Mathematics', priority: 'high', due: t, done: false },
+    { id: Date.now() + 2, title: 'Practice C programs: loops & arrays', subject: 'Programming in C', priority: 'medium', due: t, done: false },
+    { id: Date.now() + 3, title: 'Read notes: Introduction to AI', subject: 'AI & ML', priority: 'low', due: t, done: true }
+  ];
+}
+function saveTasks() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch (e) {}
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function formatDue(due) {
+  var today = todayStr();
+  if (due === today) return { label: '📅 Today', cls: 'today' };
+  if (due < today) return { label: '⚠️ Overdue · ' + due, cls: 'overdue' };
+  var d = new Date(due + 'T00:00:00');
+  return { label: '📅 ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }), cls: '' };
+}
+function visibleTasks() {
+  var today = todayStr();
+  var sorted = tasks.slice().sort(function (a, b) {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (a.due !== b.due) return a.due < b.due ? -1 : 1;
+    var rank = { high: 0, medium: 1, low: 2 };
+    return rank[a.priority] - rank[b.priority];
+  });
+  if (currentFilter === 'today') return sorted.filter(function (t) { return t.due === today && !t.done; });
+  if (currentFilter === 'done') return sorted.filter(function (t) { return t.done; });
+  return sorted;
+}
+function render() {
+  var today = todayStr();
+  var total = tasks.length;
+  var done = tasks.filter(function (t) { return t.done; }).length;
+  var dueToday = tasks.filter(function (t) { return t.due === today && !t.done; }).length;
+  var pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = pct + '% done (' + done + '/' + total + ')';
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statToday').textContent = dueToday;
+
+  var items = visibleTasks();
+  if (!items.length) {
+    var msg = currentFilter === 'today' ? '🎉 Nothing due today. Enjoy the break!'
+      : currentFilter === 'done' ? 'No completed tasks yet — finish one and it will show here.'
+      : 'No tasks yet. Add your first study task above 👆';
+    listEl.innerHTML = '<div class="empty">' + msg + '</div>';
+    return;
+  }
+  listEl.innerHTML = items.map(function (t) {
+    var due = formatDue(t.due);
+    var prioLabel = t.priority === 'high' ? '🔴 High' : t.priority === 'medium' ? '🟡 Medium' : '🟢 Low';
+    return '<article class="task' + (t.done ? ' done' : '') + '">' +
+      '<button class="check" data-action="toggle" data-id="' + t.id + '" aria-label="Mark done">' + (t.done ? '✓' : '') + '</button>' +
+      '<div class="body"><div class="title">' + escapeHtml(t.title) + '</div>' +
+      '<div class="meta"><span class="chip subject">' + escapeHtml(t.subject) + '</span>' +
+      '<span class="chip ' + t.priority + '">' + prioLabel + '</span>' +
+      '<span class="chip ' + due.cls + '">' + due.label + '</span></div></div>' +
+      '<button class="del" data-action="delete" data-id="' + t.id + '" aria-label="Delete task">🗑</button>' +
+      '</article>';
+  }).join('');
+}
+
+form.addEventListener('submit', function (e) {
+  e.preventDefault();
+  var title = titleInput.value.trim();
+  var subject = subjectInput.value.trim();
+  if (!title || !subject || !dueInput.value) return;
+  tasks.unshift({
+    id: Date.now(),
+    title: title,
+    subject: subject,
+    priority: priorityInput.value,
+    due: dueInput.value,
+    done: false
+  });
+  saveTasks();
+  render();
+  titleInput.value = '';
+  titleInput.focus();
+});
+
+listEl.addEventListener('click', function (e) {
+  var btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  var id = Number(btn.getAttribute('data-id'));
+  if (btn.getAttribute('data-action') === 'toggle') {
+    tasks = tasks.map(function (t) { return t.id === id ? Object.assign({}, t, { done: !t.done }) : t; });
+  } else if (btn.getAttribute('data-action') === 'delete') {
+    tasks = tasks.filter(function (t) { return t.id !== id; });
+  }
+  saveTasks();
+  render();
+});
+
+document.querySelectorAll('.filters button').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    currentFilter = btn.getAttribute('data-filter');
+    document.querySelectorAll('.filters button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+    render();
+  });
+});
+
+saveTasks();
+render();
+</script>
+</body>
+</html>
